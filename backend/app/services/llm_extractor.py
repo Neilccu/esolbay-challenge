@@ -1,20 +1,26 @@
 import os
-from openai import OpenAI
 import sys
+from openai import OpenAI
 
-# Ajuste de path para que encuentre la carpeta models si lo corremos suelto
+# Ajuste de path para los modelos
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from models.schemas import ProcessedOffer
-
-# OpenAI() buscará automáticamente la variable OPENAI_API_KEY en tu entorno (.env)
-# Asumiremos que el endpoint principal ya cargó load_dotenv(), o lo hará FastAPI
-client = OpenAI()
 
 def parse_offer_with_ai(raw_text: str) -> ProcessedOffer:
     """
     Toma el texto extraído del documento y utiliza OpenAI Structured Outputs
     para devolver un objeto ProcessedOffer 100% tipado y predecible.
     """
+    
+    # INICIALIZACIÓN PEREZOSA (Lazy Initialization)
+    # Al instanciar el cliente aquí adentro, nos aseguramos de que 
+    # las variables de entorno ya hayan sido cargadas previamente por la aplicación.
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        raise ValueError("❌ No se encontró la variable OPENAI_API_KEY en el entorno.")
+    
+    client = OpenAI(api_key=api_key)
+
     prompt = f"""
     Eres un agente experto en 'Procurement Operations'. 
     Tu tarea es leer el texto crudo extraído de la oferta comercial de un proveedor y estructurarlo.
@@ -30,8 +36,6 @@ def parse_offer_with_ai(raw_text: str) -> ProcessedOffer:
     """
     
     try:
-        # Usamos .beta.chat.completions.parse para forzar el retorno a un esquema Pydantic
-        # gpt-4o-mini es rápido, barato y perfecto para tareas de extracción estructurada
         response = client.beta.chat.completions.parse(
             model="gpt-4o-mini",
             messages=[
@@ -39,12 +43,10 @@ def parse_offer_with_ai(raw_text: str) -> ProcessedOffer:
                 {"role": "user", "content": prompt}
             ],
             response_format=ProcessedOffer,
-            temperature=0.1 # Temperatura baja = respuestas más deterministas y menos creativas
+            temperature=0.1
         )
         
-        # El SDK ya nos devuelve una instancia validada de nuestro modelo ProcessedOffer
         return response.choices[0].message.parsed
         
     except Exception as e:
-        # Aquí registraríamos el error en Sentry (parte de su stack) si estuviéramos en prod.
         raise RuntimeError(f"Fallo en la comunicación con la IA o el parseo: {str(e)}")
