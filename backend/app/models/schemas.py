@@ -20,3 +20,12 @@ class ReconciliationMatch(BaseModel):
     offer_line_index: Optional[int] = Field(None, description="Índice en la oferta. Null si faltó en la oferta.")
     status: str = Field(..., description="Valores permitidos: match, partial_quantity, missing_from_offer, extra, semantic_match")
     reason: str = Field(..., description="Justificación técnica corta (Ej: 'Misma necesidad, diferente vocabulario')")
+
+# ==========================================
+# LO QUE FALTABA: EL DTO DE RESPUESTA (Response Model)
+# ==========================================
+class ReconciliationResult(BaseModel):
+    """Resultado consolidado que la API devolverá al Frontend (Next.js)"""
+    offer_summary: ProcessedOffer
+    matches: List[ReconciliationMatch]
+    markdown_summary: str = Field(..., description="Síntesis ejecutiva y clara para el comprador, en formato Markdown.")
