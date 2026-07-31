@@ -6,6 +6,7 @@ venv/
 env/
 **/__pycache__/
 *.pyc
+node_modules/
 
 # =========================
 # Bases de Datos Locales
