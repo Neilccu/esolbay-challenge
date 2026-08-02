@@ -20,6 +20,8 @@ class ReconciliationMatch(BaseModel):
     offer_line_index: Optional[int] = Field(None, description="Índice en la oferta. Null si faltó en la oferta.")
     status: str = Field(..., description="Valores permitidos: match, partial_quantity, missing_from_offer, extra, semantic_match")
     reason: str = Field(..., description="Justificación técnica corta (Ej: 'Misma necesidad, diferente vocabulario')")
+    request_item_description: str | None = None
+    offer_item_description: str | None = None
 
 # ==========================================
 # LO QUE FALTABA: EL DTO DE RESPUESTA (Response Model)
