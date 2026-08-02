@@ -1,11 +1,12 @@
-"use client"; // Obligatorio: Necesitamos manejar el DOM (archivos) y el estado (useState)
+"use client"; // Obligatorio: Next.js Client Component para manejar estado reactivo y manipulación del DOM
 
 import { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 
 // ==========================================
-// 1. END-TO-END TYPE SAFETY (Contratos)
-// Reflejan exactamente nuestros esquemas Pydantic
+// 1. CONTRATOS DE DATOS (End-to-End Type Safety)
+// Interfaces alineadas estrictamente con los modelos Pydantic del backend 
+// para asegurar consistencia e integración predecible.
 // ==========================================
 interface OfferItem {
   provider_code: string | null;
@@ -25,6 +26,8 @@ interface ReconciliationMatch {
   offer_line_index: number | null;
   status: string;
   reason: string;
+  request_item_description?: string | null;
+  offer_item_description?: string | null;
 }
 
 interface ReconciliationResult {
@@ -34,8 +37,8 @@ interface ReconciliationResult {
 }
 
 export default function Home() {
-// ==========================================
-  // 2. MANEJO DE ESTADO REACTIVO
+  // ==========================================
+  // 2. ESTADO LOCAL (UI & Data Management)
   // ==========================================
   const [file, setFile] = useState<File | null>(null);
   const [requestId, setRequestId] = useState<string>("");
@@ -44,8 +47,8 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
   const [availableRequests, setAvailableRequests] = useState<{request_id: string, title: string}[]>([]);
 
-// ==========================================
-  // 3. COMUNICACIÓN CON FASTAPI
+  // ==========================================
+  // 3. CAPA DE RED (Comunicación con FastAPI)
   // ==========================================
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,7 +58,7 @@ export default function Home() {
     setError(null);
     setResult(null);
 
-    // Utilizamos FormData para enviar archivos binarios (multipart/form-data)
+    // Uso nativo de FormData para envío seguro de archivos binarios (multipart/form-data)
     const formData = new FormData();
     formData.append("file", file);
     formData.append("request_id", requestId);
@@ -68,12 +71,13 @@ export default function Home() {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.detail || "Error procesando la oferta");
+        throw new Error(errorData.detail || "Error procesando la oferta de compra.");
       }
 
       const data: ReconciliationResult = await response.json();
       setResult(data);
-    } catch (err: unknown) { // <-- MEJORA TÉCNICA AQUÍ
+    } catch (err: unknown) { 
+      // Type guard estricto para un manejo de errores robusto
       if (err instanceof Error) {
         setError(err.message);
       } else {
@@ -84,7 +88,7 @@ export default function Home() {
     }
   };
 
-  // Cargar las solicitudes de compra disponibles al iniciar
+  // Carga inicial (Hydration) de solicitudes disponibles desde la Base de Datos
   useEffect(() => {
     const fetchRequests = async () => {
       try {
@@ -94,19 +98,19 @@ export default function Home() {
           setAvailableRequests(data);
         }
       } catch (error) {
-        console.error("Error al cargar las solicitudes:", error);
+        console.error("Falla de red al cargar las solicitudes:", error);
       }
     };
     fetchRequests();
   }, []);
 
   // ==========================================
-  // 4. RENDERIZADO (Tailwind CSS)
+  // 4. PRESENTACIÓN (UI/UX con Tailwind CSS)
   // ==========================================
   return (
     <main className="min-h-screen bg-gray-50 p-8 text-gray-800">
       <div className="max-w-5xl mx-auto space-y-8">
-        {/* Cabecera */}
+        {/* Cabecera Corporativa */}
         <header className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <h1 className="text-3xl font-bold text-blue-900">
             Esolbay Procurement AI
@@ -116,7 +120,7 @@ export default function Home() {
           </p>
         </header>
 
-        {/* Formulario de Carga */}
+        {/* Panel de Ingesta de Datos */}
         <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <form
             onSubmit={handleSubmit}
@@ -124,16 +128,16 @@ export default function Home() {
           >
             <div className="flex-1 w-full">
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                ID de Solicitud (ERP)
+                Solicitud de Compra (ERP)
               </label>
               <select
                 value={requestId}
                 onChange={(e) => setRequestId(e.target.value)}
-                className="border border-gray-300 rounded-md p-2 flex-grow bg-white text-gray-800"
+                className="border border-gray-300 rounded-md p-2 flex-grow bg-white text-gray-800 w-full"
                 required
               >
                 <option value="" disabled>
-                  Seleccione la solicitud de compra...
+                  Seleccione la solicitud a conciliar...
                 </option>
                 {availableRequests.map((req) => (
                   <option key={req.request_id} value={req.request_id}>
@@ -145,7 +149,7 @@ export default function Home() {
 
             <div className="flex-1 w-full">
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Oferta (PDF o XLSX)
+                Oferta Comercial (PDF o XLSX)
               </label>
               <input
                 type="file"
@@ -172,7 +176,7 @@ export default function Home() {
           )}
         </section>
 
-        {/* Resultados */}
+        {/* Renderizado Condicional de Resultados */}
         {result && (
           <div className="space-y-8 animate-fade-in-up">
             {/* Trazabilidad: Resumen Ejecutivo en Markdown */}
@@ -180,12 +184,12 @@ export default function Home() {
               <h2 className="text-xl font-semibold text-gray-800 border-b pb-2 mb-4">
                 Resumen Ejecutivo (AI)
               </h2>
-              <div className="prose prose-blue max-w-none">
+              <div className="prose prose-blue max-w-none text-gray-700">
                 <ReactMarkdown>{result.markdown_summary}</ReactMarkdown>
               </div>
             </section>
 
-            {/* Trazabilidad: Tabla de Conciliación */}
+            {/* Trazabilidad: Tabla de Conciliación Mejorada (UX) */}
             <section className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 overflow-x-auto">
               <h2 className="text-xl font-semibold text-gray-800 border-b pb-2 mb-4">
                 Detalle de Conciliación - Proveedor:{" "}
@@ -196,14 +200,14 @@ export default function Home() {
               <table className="min-w-full divide-y divide-gray-200 text-sm">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                      ID Solicitud
+                    <th className="px-4 py-3 text-left font-medium text-gray-500 w-1/4">
+                      Ítem Solicitado (ERP)
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                      Línea Oferta
+                    <th className="px-4 py-3 text-left font-medium text-gray-500 w-1/4">
+                      Ítem Ofertado (Proveedor)
                     </th>
-                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                      Status
+                    <th className="px-4 py-3 text-left font-medium text-gray-500 w-1/6">
+                      Status (AI)
                     </th>
                     <th className="px-4 py-3 text-left font-medium text-gray-500">
                       Justificación Técnica
@@ -216,21 +220,33 @@ export default function Home() {
                       key={idx}
                       className="hover:bg-gray-50 transition-colors"
                     >
-                      <td className="px-4 py-3 text-gray-900 font-mono">
-                        {match.request_item_id || "N/A"}
+                      <td className="px-4 py-3">
+                        {match.request_item_description ? (
+                          <div>
+                            <span className="block text-sm font-medium text-gray-900">{match.request_item_description}</span>
+                            <span className="text-xs text-gray-500 font-mono">ID: {match.request_item_id}</span>
+                          </div>
+                        ) : (
+                          <span className="text-sm text-gray-400 italic">No asociado</span>
+                        )}
                       </td>
-                      <td className="px-4 py-3 text-gray-900 font-mono">
-                        {match.offer_line_index !== null
-                          ? match.offer_line_index + 1
-                          : "N/A"}
+                      <td className="px-4 py-3">
+                        {match.offer_item_description ? (
+                          <div>
+                            <span className="block text-sm font-medium text-gray-900">{match.offer_item_description}</span>
+                            <span className="text-xs text-gray-500 font-mono">Línea: {match.offer_line_index !== null ? match.offer_line_index + 1 : "N/A"}</span>
+                          </div>
+                        ) : (
+                          <span className="text-sm text-gray-400 italic">No ofertado</span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`px-2 py-1 rounded-full text-xs font-semibold
+                          className={`px-2 py-1 rounded-full text-xs font-semibold whitespace-nowrap
                           ${
                             match.status === "match"
                               ? "bg-green-100 text-green-800"
-                              : match.status === "partial_quantity"
+                              : match.status === "partial_quantity" || match.status === "semantic_match"
                                 ? "bg-yellow-100 text-yellow-800"
                                 : match.status === "missing_from_offer"
                                   ? "bg-red-100 text-red-800"
@@ -240,7 +256,7 @@ export default function Home() {
                           {match.status.replace("_", " ").toUpperCase()}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-gray-600">
+                      <td className="px-4 py-3 text-sm text-gray-600">
                         {match.reason}
                       </td>
                     </tr>
