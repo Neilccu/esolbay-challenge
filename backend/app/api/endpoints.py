@@ -9,11 +9,12 @@ from services.document_parser import extract_text_from_file
 from services.llm_extractor import parse_offer_with_ai
 from services.reconciliation_service import reconcile_semantic_offer
 from models.schemas import ReconciliationResult
+from db.models import PurchaseRequest
 
 router = APIRouter(prefix="/api/v1", tags=["Procurement Reconciliation"])
 
 @router.post("/reconcile", response_model=ReconciliationResult)
-async def reconcile_offer_endpoint(
+def reconcile_offer_endpoint(
     file: UploadFile = File(..., description="Archivo PDF o XLSX de la oferta del proveedor"),
     request_id: str = Form(..., description="ID de la solicitud de compra en la base de datos (Ej: REQ-OFI-2026-001)"),
     db: Session = Depends(get_db)
@@ -64,3 +65,13 @@ async def reconcile_offer_endpoint(
         # Limpieza obligatoria del archivo temporal para evitar fugas de almacenamiento en disco
         if os.path.exists(file_path):
             os.remove(file_path)
+            
+@router.get("/requests")
+def get_purchase_requests(db: Session = Depends(get_db)):
+    """
+    Obtiene la lista de solicitudes de compra disponibles en la base de datos
+    para mostrarlas en el selector del frontend.
+    """
+    requests = db.query(PurchaseRequest).all()
+    # Devolvemos una lista de diccionarios con el ID y el título
+    return [{"request_id": r.request_id, "title": r.title} for r in requests]
