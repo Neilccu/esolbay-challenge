@@ -8,7 +8,7 @@ El proyecto está diseñado bajo una arquitectura de monorepo, separando clarame
 
 ### Backend (Python / FastAPI)
 - **Framework:** FastAPI (Elegido por su alto rendimiento, validación nativa y generación de documentación OpenAPI automática).
-- **IA Engine:** OpenAI (`gpt-4o-mini`). Se utiliza el patrón de **Structured Outputs** vía Pydantic para forzar a la IA a devolver esquemas de datos deterministas, eliminando el riesgo de alucinaciones en la estructura del JSON.
+- **IA Engine:** OpenAI (`gpt-4.1-mini`). Se utiliza el patrón de **Structured Outputs** vía Pydantic para forzar a la IA a devolver esquemas de datos deterministas, eliminando el riesgo de alucinaciones en la estructura del JSON.
 - **Base de Datos:** SQLite con **SQLAlchemy** (ORM). Se optó por SQLite para este challenge por su naturaleza *Zero-Config*, permitiendo a los evaluadores ejecutar el proyecto inmediatamente sin instalar motores transaccionales pesados, pero manteniendo el código 100% compatible con migraciones futuras a SQL Server o PostgreSQL.
 - **Data Ingestion:** `PyMuPDF` para extraer la capa de texto de los PDFs y `pandas` para transformar las hojas de cálculo XLSX.
 
